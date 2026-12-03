@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Copilote Live</title>
+<style id="css">
+:root{
+  --bg:#f6f7f9; --panel:#ffffff; --panel2:#f0f2f5; --text:#16181d; --muted:#626a77;
+  --border:#dde1e7; --accent:#3b5bdb; --accent-text:#ffffff; --them:#0b7a5c; --me:#3b5bdb;
+  --danger:#c92a2a; --ok:#2b8a3e; --warn:#e67700;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1115; --panel:#171a21; --panel2:#1e222b; --text:#e7e9ee; --muted:#9aa3b2;
+    --border:#2a2f3a; --accent:#7c94ff; --accent-text:#0f1115; --them:#4fd1a5; --me:#8fa6ff;
+    --danger:#ff6b6b; --ok:#69db7c; --warn:#ffa94d;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1115; --panel:#171a21; --panel2:#1e222b; --text:#e7e9ee; --muted:#9aa3b2;
+  --border:#2a2f3a; --accent:#7c94ff; --accent-text:#0f1115; --them:#4fd1a5; --me:#8fa6ff;
+  --danger:#ff6b6b; --ok:#69db7c; --warn:#ffa94d;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--border);background:var(--panel)}
+header h1{font-size:15px;margin:0 12px 0 0;font-weight:650}
+.spacer{flex:1}
+button{font:inherit;border:1px solid var(--border);background:var(--panel2);color:var(--text);padding:6px 12px;border-radius:8px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);color:var(--accent-text);border-color:var(--accent);font-weight:600}
+button.danger{background:var(--danger);color:#fff;border-color:var(--danger)}
+button:disabled{opacity:.5;cursor:default}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);padding:3px 8px;border:1px solid var(--border);border-radius:999px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.dot.on{background:var(--ok)} .dot.err{background:var(--danger)} .dot.busy{background:var(--warn)}
+main{display:grid;grid-template-columns:320px 1fr 1.15fr;gap:12px;padding:12px 16px;height:calc(100% - 58px)}
+@media (max-width:1100px){main{grid-template-columns:1fr;height:auto}}
+section{background:var(--panel);border:1px solid var(--border);border-radius:12px;display:flex;flex-direction:column;min-height:0}
+section>h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0;padding:10px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
+.body{padding:12px 14px;overflow:auto;flex:1;min-height:0}
+label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
+input[type=text],input[type=password],select,textarea{width:100%;font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:7px 9px}
+textarea{resize:vertical;min-height:110px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.check{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--text);margin:8px 0}
+details{border:1px solid var(--border);border-radius:8px;padding:6px 10px;margin-top:12px}
+summary{cursor:pointer;font-weight:600;font-size:13px}
+.doc{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;background:var(--panel2);border-radius:8px;margin-top:6px;font-size:13px}
+.doc span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.doc small{color:var(--muted)}
+.x{border:none;background:none;color:var(--muted);padding:2px 6px}
+.turn{margin:0 0 10px}
+.who{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.who.them{color:var(--them)} .who.me{color:var(--me)}
+.live{opacity:.65;font-style:italic}
+.hint{color:var(--muted);font-size:13px}
+#answerPanel{display:flex;flex-direction:column;height:100%;min-height:0}
+.toolbar{display:flex;gap:6px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--border)}
+#answers{padding:12px 14px;overflow:auto;flex:1;min-height:0}
+.ans{border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:10px;background:var(--panel2)}
+.ans.current{border-color:var(--accent)}
+.ans .meta{font-size:11px;color:var(--muted);margin-bottom:4px}
+.ans .txt{font-size:var(--fs,17px);line-height:1.6}
+.ans .txt i{color:var(--muted)}
+.livebox{padding:8px 14px;border-bottom:1px solid var(--border);background:var(--panel2)}
+.livebox .lbl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.livebox.speaking .lbl{color:var(--them)}
+.livebox.thinking .lbl{color:var(--warn)}
+.livebox .lt{font-size:14px;max-height:4.5em;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
+.ans .q{font-size:13px;color:var(--them);margin-bottom:6px;border-left:3px solid var(--them);padding-left:8px}
+.ans.old{opacity:.55}
+.ans.old .txt{font-size:14px;max-height:6em;overflow:hidden}
+.ask{display:flex;gap:6px;padding:10px 14px;border-top:1px solid var(--border)}
+.ask input{flex:1}
+kbd{font:11px ui-monospace,monospace;border:1px solid var(--border);border-radius:4px;padding:0 4px;color:var(--muted)}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13px;display:none;z-index:9;max-width:90vw}
+body.pip{height:100%}
+body.pip #answerPanel{height:100vh}
+</style>
+</head>
+<body>
+<header>
+  <h1>Copilote Live <small style="color:var(--muted);font-weight:400">open</small></h1>
+  <button id="btnStart" class="primary">▶ Démarrer</button>
+  <button id="btnStop" class="danger" disabled>■ Stop</button>
+  <button id="btnStudy" title="Écouter une vidéo d'entraînement (entretien, présentation, vente…) et en tirer des conseils, sans générer de réponses">🎓 Apprendre d'une vidéo</button>
+  <span id="studyInfo" style="font-size:13px;color:var(--muted)"></span>
+  <button id="btnPip" title="Fenêtre flottante toujours au premier plan">⧉ Fenêtre flottante</button>
+  <span class="chip"><span class="dot" id="dotThem"></span>Interlocuteur</span>
+  <span class="chip"><span class="dot" id="dotMe"></span>Micro</span>
+  <span class="chip"><span class="dot" id="dotAi"></span>IA</span>
+  <span class="spacer"></span>
+  <button id="btnExport">⤓ Transcript</button>
+  <button id="btnClear">Vider</button>
+</header>
+
+<main>
+  <!-- Contexte + réglages -->
+  <section>
+    <h2>Contexte</h2>
+    <div class="body">
+      <label for="scenario">Type de session</label>
+      <select id="scenario">
+        <option value="interview">Entretien d'embauche (n'importe quelle langue)</option>
+        <option value="meeting">Réunion ou appel en ligne (Meet, Teams, Zoom…)</option>
+        <option value="presentation">Je présente : questions du public</option>
+        <option value="conference">Conférence, webinaire ou cours en ligne</option>
+        <option value="sales">Appel client, vente ou négociation</option>
+        <option value="exam">Oral, soutenance ou examen</option>
+      </select>
+      <label for="situation">Ta situation (qui tu es, le contexte, le but, ce que tu veux mettre en avant)</label>
+      <textarea id="situation" rows="8" placeholder="Ex : Entretien pour le poste de … chez … / Réunion projet avec le client … / Je présente notre produit … à … . Points importants : … . Ton : professionnel mais naturel."></textarea>
+
+      <label>Documents (CV, offre d'emploi, slides, ordre du jour, fiche produit, notes…) — PDF, DOCX, TXT, MD</label>
+      <input type="file" id="fileInput" multiple accept=".pdf,.docx,.txt,.md,.markdown,.csv,.json">
+      <div id="docList"></div>
+      <details open>
+        <summary>🧠 Ce que l'agent a appris de toi (<span id="learnCount">0</span>)</summary>
+        <label class="check"><input type="checkbox" id="learn"> Apprendre de ce que je dis (faits, chiffres, formulations)</label>
+        <div id="learnList" style="max-height:180px;overflow:auto"></div>
+        <div class="row" style="margin-top:6px"><input type="text" id="learnAdd" placeholder="Ajouter un fait à la main…" style="flex:1"><button type="button" id="btnLearnAdd">+</button></div>
+        <button type="button" id="btnLearnClear" style="margin-top:6px">Tout oublier</button>
+      </details>
+      <details open>
+        <summary>🎓 Conseils appris des vidéos (<span id="tipCount">0</span>)</summary>
+        <div id="tipList" style="max-height:220px;overflow:auto"></div>
+        <textarea id="tipSource" rows="4" placeholder="Colle ici la transcription d'une vidéo YouTube (… → Afficher la transcription)" style="margin-top:8px"></textarea>
+        <button type="button" id="btnTipLearn" style="margin-top:6px">🎓 Apprendre de ce texte</button>
+        <button type="button" id="btnTipsClear" style="margin-top:6px">Effacer les conseils</button>
+      </details>
+      <details>
+        <summary>Coller un texte comme document</summary>
+        <input type="text" id="pasteName" placeholder="Nom (ex : Offre d'emploi, Slides)" style="margin-top:8px">
+        <textarea id="pasteText" rows="5" placeholder="Colle ici l'offre d'emploi, le texte de tes slides, l'ordre du jour…" style="margin-top:6px"></textarea>
+        <button id="btnPaste" style="margin-top:6px">Ajouter</button>
+      </details>
+
+      <details open>
+        <summary>Réglages</summary>
+        <label for="provider">Mode</label>
+        <select id="provider">
+          <option value="groq">Une seule clé Groq gratuite — transcription + réponses (le plus rapide)</option>
+          <option value="local">100 % local — sans clé, tout tourne sur ton ordinateur</option>
+        </select>
+
+        <div data-prov="local">
+          <p class="hint">Transcription par Whisper (whisper.cpp) et réponses par un modèle Ollama, sur ta machine. Rien n'est envoyé sur Internet. Installation une seule fois : <b>setup-local.sh</b> (voir README).</p>
+          <label for="olModel">Modèle local (Ollama)</label>
+          <div class="row"><input type="text" id="olModel" list="olList" style="flex:1"><button type="button" id="btnOlList">Lister</button></div>
+          <datalist id="olList"></datalist>
+        </div>
+
+
+        <div data-prov="groq">
+          <label for="gqKey">Clé API Groq — gratuite sur console.groq.com (sert à tout : transcription + réponses)</label>
+          <input type="password" id="gqKey" placeholder="gsk_…" autocomplete="off">
+          <label for="gqModel">Modèle Groq</label>
+          <div class="row"><input type="text" id="gqModel" list="gqList" style="flex:1"><button type="button" id="btnGqList">Lister</button></div>
+          <datalist id="gqList"></datalist>
+          <label for="gqEffort">Réflexion avant de répondre</label>
+          <select id="gqEffort">
+            <option value="low">Rapide — premier mot en ~0,5–1,5 s (conseillé)</option>
+            <option value="medium">Réfléchie — ~2 s, consomme plus de quota Groq</option>
+          </select>
+
+          <label class="check"><input type="checkbox" id="fallback"> Basculer automatiquement vers un autre modèle Groq en cas de limite atteinte</label>
+        </div>
+
+        <label for="sttLang">Langue parlée (transcription)</label>
+        <select id="sttLang">
+          <option value="multi">Détection automatique</option>
+          <option value="de">Allemand (de)</option>
+          <option value="en">Anglais (en)</option>
+          <option value="fr">Français (fr)</option>
+          <option value="es">Espagnol (es)</option>
+          <option value="it">Italien (it)</option>
+          <option value="pt">Portugais (pt)</option>
+          <option value="nl">Néerlandais (nl)</option>
+          <option value="pl">Polonais (pl)</option>
+          <option value="tr">Turc (tr)</option>
+          <option value="ar">Arabe (ar)</option>
+          <option value="ru">Russe (ru)</option>
+          <option value="uk">Ukrainien (uk)</option>
+          <option value="zh">Chinois (zh)</option>
+          <option value="ja">Japonais (ja)</option>
+          <option value="ko">Coréen (ko)</option>
+          <option value="hi">Hindi (hi)</option>
+        </select>
+        <label for="ansLang">Langue des réponses suggérées</label>
+        <select id="ansLang">
+          <option value="auto">Même langue que la conversation</option>
+          <option value="de">Allemand (de)</option>
+          <option value="en">Anglais (en)</option>
+          <option value="fr">Français (fr)</option>
+          <option value="es">Espagnol (es)</option>
+          <option value="it">Italien (it)</option>
+          <option value="pt">Portugais (pt)</option>
+          <option value="nl">Néerlandais (nl)</option>
+          <option value="pl">Polonais (pl)</option>
+          <option value="tr">Turc (tr)</option>
+          <option value="ar">Arabe (ar)</option>
+          <option value="ru">Russe (ru)</option>
+          <option value="uk">Ukrainien (uk)</option>
+          <option value="zh">Chinois (zh)</option>
+          <option value="ja">Japonais (ja)</option>
+          <option value="ko">Coréen (ko)</option>
+          <option value="hi">Hindi (hi)</option>
+        </select>
+        <label for="myLang">Ma langue (traductions et conseils)</label>
+        <select id="myLang">
+          <option value="de">Allemand (de)</option>
+          <option value="en">Anglais (en)</option>
+          <option value="fr">Français (fr)</option>
+          <option value="es">Espagnol (es)</option>
+          <option value="it">Italien (it)</option>
+          <option value="pt">Portugais (pt)</option>
+          <option value="nl">Néerlandais (nl)</option>
+          <option value="pl">Polonais (pl)</option>
+          <option value="tr">Turc (tr)</option>
+          <option value="ar">Arabe (ar)</option>
+          <option value="ru">Russe (ru)</option>
+          <option value="uk">Ukrainien (uk)</option>
+          <option value="zh">Chinois (zh)</option>
+          <option value="ja">Japonais (ja)</option>
+          <option value="ko">Coréen (ko)</option>
+          <option value="hi">Hindi (hi)</option>
+        </select>
+        <label for="length">Longueur des réponses</label>
+        <select id="length">
+          <option value="long">Détaillée — autant de phrases que nécessaire pour montrer mes compétences</option>
+          <option value="medium">Moyenne — 5 à 7 phrases</option>
+          <option value="short">Courte — 2 à 4 phrases</option>
+        </select>
+        <label class="check"><input type="checkbox" id="useMic"> Transcrire aussi mon micro (pour le contexte)</label>
+        <label class="check"><input type="checkbox" id="autoAnswer"> Réponse automatique quand l'interlocuteur finit de parler (réunion, présentation, conférence : seulement sur une question)</label>
+        <label class="check"><input type="checkbox" id="speculative"> Réponse anticipée : commencer pendant qu'il parle (plus rapide, consomme plus de quota)</label>
+        <label class="check"><input type="checkbox" id="translate"> Ajouter une traduction dans ma langue sous chaque réponse</label>
+        <div class="row" style="margin-top:6px"><button id="btnTest">Tester l'IA</button></div>
+        <p class="hint">La clé reste uniquement dans ce navigateur (stockage local), jamais dans un fichier.</p>
+      </details>
+    </div>
+  </section>
+
+  <!-- Transcript -->
+  <section>
+    <h2>Transcription en direct</h2>
+    <div class="body" id="transcript">
+      <p class="hint">Clique sur <b>Démarrer</b>, puis choisis l'<b>onglet Google Meet / Teams / Zoom / webinaire</b> (ou « Écran entier » pour une application) et coche <b>« Partager l'audio »</b>. Utilise un casque pour que ton micro ne capte pas l'interlocuteur en double.</p>
+    </div>
+  </section>
+
+  <!-- Réponses -->
+  <section id="answerSlot">
+    <div id="answerPanel">
+      <h2 style="font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0;padding:10px 14px;border-bottom:1px solid var(--border)">Suggestions</h2>
+      <div class="toolbar">
+        <button id="btnAnswer" class="primary" title="Ctrl+Shift+A">Répondre <kbd>⌃⇧A</kbd></button>
+        <button id="btnQuestions" title="Ctrl+Shift+Q">Questions à poser <kbd>⌃⇧Q</kbd></button>
+        <button id="btnFsMinus" title="Texte plus petit">A−</button>
+        <button id="btnFsPlus" title="Texte plus grand">A+</button>
+      </div>
+      <div id="liveBox" class="livebox"><span class="lbl">En attente…</span><div class="lt"></div></div>
+      <div id="answers"><p class="hint">Les réponses suggérées apparaissent ici.</p></div>
+      <form class="ask" id="askForm">
+        <input type="text" id="askInput" placeholder="Demande libre à l'IA, dans n'importe quelle langue…" autocomplete="off">
+        <button type="submit">↵</button>
+      </form>
+    </div>
+  </section>
+</main>
+<div id="toast"></div>
+<script src="app.js?v=open1"></script>
+</body>
+</html>
